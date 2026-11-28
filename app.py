@@ -94,54 +94,68 @@ with tab_detector:
         tab_titles.append("Demo clips")
     tabs = st.tabs(tab_titles)
 
-    data, fname = None, "clip.wav"
+    data, fname = None, None
+    f = None
+    rec = None
+
     with tabs[0]:
         f = st.file_uploader("Upload audio", type=["wav", "mp3", "ogg", "opus", "m4a", "flac"])
         if f:
             data, fname = f.getvalue(), f.name
+
     with tabs[1]:
         if hasattr(st, "audio_input"):
             rec = st.audio_input("Record a clip")
-            if rec:
+            if rec and not f:
                 data, fname = rec.getvalue(), "recording.wav"
         else:
             st.info("Upgrade Streamlit (>=1.39) to enable recording, or use Upload.")
+
     if demo_files and len(tabs) > 2:
         with tabs[2]:
+            st.caption("Quickly test verified clips for presentation and testing:")
             chosen_demo = st.selectbox("Select a demo clip", demo_files)
-            if chosen_demo:
+            if not f and not rec and chosen_demo:
                 demo_path = os.path.join(demo_dir, chosen_demo)
                 if os.path.exists(demo_path):
                     with open(demo_path, "rb") as df:
                         data, fname = df.read(), chosen_demo
 
-    if data:
-        st.audio(data)
-    if st.button("Analyze", type="primary", disabled=data is None):
-        with tempfile.NamedTemporaryFile(suffix=os.path.splitext(fname)[1] or ".wav", delete=False) as tmp:
-            tmp.write(data)
-            tmp_name = tmp.name
-        try:
-            y = vcd.load_audio(tmp_name)
-        except Exception as e:
-            st.error(f"Could not read audio: {e}")
-            st.stop()
-        finally:
-            if os.path.exists(tmp_name):
-                try:
-                    os.remove(tmp_name)
-                except OSError:
-                    pass
-        if phone:
-            y = vcd.simulate_phone(y)
-        t0 = time.time()
-        res = vcd.analyze(y, det, win_s, hop_s, low, high)
-        latency = time.time() - t0
-        text = vcd.transcribe(y) if use_asr else ""
-        hits = vcd.scam_hits(text) if text else []
-        fused, level = vcd.fuse(res["agg"], hits, low, high)
-        st.session_state["out"] = dict(y=y, res=res, text=text, hits=hits, fused=fused, level=level,
-                                       latency=latency, cues=vcd.acoustic_cues(y))
+@st.cache_data(show_spinner="Analyzing voice clone artifacts and speech patterns...")
+def cached_analyze(_det, audio_bytes, ext, win_s, hop_s, low, high, phone, use_asr):
+    with tempfile.NamedTemporaryFile(suffix=ext or ".wav", delete=False) as tmp:
+        tmp.write(audio_bytes)
+        tmp_name = tmp.name
+    try:
+        y = vcd.load_audio(tmp_name)
+    finally:
+        if os.path.exists(tmp_name):
+            try:
+                os.remove(tmp_name)
+            except OSError:
+                pass
+    if phone:
+        y = vcd.simulate_phone(y)
+    t0 = time.time()
+    res = vcd.analyze(y, _det, win_s, hop_s, low, high)
+    latency = time.time() - t0
+    text = vcd.transcribe(y) if use_asr else ""
+    hits = vcd.scam_hits(text) if text else []
+    fused, level = vcd.fuse(res["agg"], hits, low, high)
+    cues = vcd.acoustic_cues(y)
+    return dict(y=y, res=res, text=text, hits=hits, fused=fused, level=level,
+                latency=latency, cues=cues)
+
+
+if data:
+    st.audio(data)
+if st.button("Analyze", type="primary", disabled=data is None):
+    ext = os.path.splitext(fname)[1] if fname else ".wav"
+    try:
+        st.session_state["out"] = cached_analyze(det, data, ext, win_s, hop_s, low, high, phone, use_asr)
+    except Exception as e:
+        st.error(f"Could not analyze audio: {e}")
+        st.stop()
 
     out = st.session_state.get("out")
     if out:

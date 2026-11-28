@@ -146,7 +146,7 @@ def acoustic_cues(y):
 SCAM_TERMS = ["otp", "your pin", "atm pin", "pin number", "cvv", "password", "urgent", "immediately", "right now", "transfer", "send money",
               "account blocked", "account will be blocked", "arrest", "police", "cbi", "customs", "parcel", "kyc",
               "upi", "gift card", "don't tell", "do not tell", "verify your", "refund", "lottery",
-              "turant", "jaldi", "paise", "bhej do", "khata band", "giraftar"]
+              "turant", "jaldi", "paise", "bhej do", "khata band", "giraftar", "uti p", "paswar", "pese", "bhejdu"]
 
 
 def scam_hits(text):

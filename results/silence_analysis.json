@@ -1,0 +1,129 @@
+{
+  "top_db": 25.0,
+  "splits": {
+    "val": {
+      "silence_stats": {
+        "real": {
+          "count": 150,
+          "mean_duration_s": 3.5958283333333325,
+          "std_duration_s": 1.0195568616652844,
+          "mean_lead_silence_s": 1.1406933333333333,
+          "std_lead_silence_s": 0.3808395520226168,
+          "mean_trail_silence_s": 0.502095,
+          "std_trail_silence_s": 0.3843471179061776,
+          "mean_trimmed_duration_s": 1.95304
+        },
+        "fake": {
+          "count": 150,
+          "mean_duration_s": 3.7474383333333336,
+          "std_duration_s": 1.910487699776035,
+          "mean_lead_silence_s": 0.6508799999999998,
+          "std_lead_silence_s": 0.5550595339010912,
+          "mean_trail_silence_s": 0.4279529166666667,
+          "std_trail_silence_s": 0.41306757042881964,
+          "mean_trimmed_duration_s": 2.668605416666667
+        }
+      },
+      "metrics": {
+        "clean_untrimmed": {
+          "eer": 0.02666666666666667,
+          "acc": 0.9833333333333333,
+          "f1": 0.9831649831649831,
+          "far": 0.006666666666666667,
+          "false_alarms": 1,
+          "total_real": 150,
+          "total_clips": 300
+        },
+        "clean_trimmed": {
+          "eer": 0.12666666666666668,
+          "acc": 0.5766666666666667,
+          "f1": 0.6997635933806147,
+          "far": 0.8333333333333334,
+          "false_alarms": 125,
+          "total_real": 150,
+          "total_clips": 300
+        },
+        "phone_untrimmed": {
+          "eer": 0.06666666666666667,
+          "acc": 0.96,
+          "f1": 0.9589041095890412,
+          "far": 0.013333333333333334,
+          "false_alarms": 2,
+          "total_real": 150,
+          "total_clips": 300
+        },
+        "phone_trimmed": {
+          "eer": 0.24666666666666667,
+          "acc": 0.5566666666666666,
+          "f1": 0.6928406466512702,
+          "far": 0.8866666666666667,
+          "false_alarms": 133,
+          "total_real": 150,
+          "total_clips": 300
+        }
+      }
+    },
+    "test": {
+      "silence_stats": {
+        "real": {
+          "count": 150,
+          "mean_duration_s": 3.3395624999999995,
+          "std_duration_s": 1.0616840678273154,
+          "mean_lead_silence_s": 1.0978133333333335,
+          "std_lead_silence_s": 0.47867301735020523,
+          "mean_trail_silence_s": 0.46652500000000013,
+          "std_trail_silence_s": 0.39142185869726726,
+          "mean_trimmed_duration_s": 1.7752241666666668
+        },
+        "fake": {
+          "count": 150,
+          "mean_duration_s": 3.3674687499999996,
+          "std_duration_s": 2.0465978476454265,
+          "mean_lead_silence_s": 0.28224000000000005,
+          "std_lead_silence_s": 0.4982733095467901,
+          "mean_trail_silence_s": 0.3070408333333333,
+          "std_trail_silence_s": 0.33760750967454284,
+          "mean_trimmed_duration_s": 2.7781879166666665
+        }
+      },
+      "metrics": {
+        "clean_untrimmed": {
+          "eer": 0.013333333333333334,
+          "acc": 0.99,
+          "f1": 0.9899665551839465,
+          "far": 0.006666666666666667,
+          "false_alarms": 1,
+          "total_real": 150,
+          "total_clips": 300
+        },
+        "clean_trimmed": {
+          "eer": 0.17666666666666667,
+          "acc": 0.5833333333333334,
+          "f1": 0.7030878859857482,
+          "far": 0.82,
+          "false_alarms": 123,
+          "total_real": 150,
+          "total_clips": 300
+        },
+        "phone_untrimmed": {
+          "eer": 0.04,
+          "acc": 0.9666666666666667,
+          "f1": 0.9664429530201343,
+          "far": 0.02666666666666667,
+          "false_alarms": 4,
+          "total_real": 150,
+          "total_clips": 300
+        },
+        "phone_trimmed": {
+          "eer": 0.31666666666666665,
+          "acc": 0.5366666666666666,
+          "f1": 0.675990675990676,
+          "far": 0.8933333333333333,
+          "false_alarms": 134,
+          "total_real": 150,
+          "total_clips": 300
+        }
+      }
+    }
+  }
+}

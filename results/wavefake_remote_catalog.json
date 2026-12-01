@@ -1,0 +1,52 @@
+{
+  "common_voices_prompts_from_conformer_fastspeech2_pwg_ljspeech": {
+    "count": 32566,
+    "sample_file": "generated_audio/common_voices_prompts_from_conformer_fastspeech2_pwg_ljspeech/gen_11600.wav",
+    "sample_size": 269356
+  },
+  "jsut_multi_band_melgan": {
+    "count": 5000,
+    "sample_file": "generated_audio/jsut_multi_band_melgan/BASIC5000_0154_gen.wav",
+    "sample_size": 160244
+  },
+  "jsut_parallel_wavegan": {
+    "count": 5000,
+    "sample_file": "generated_audio/jsut_parallel_wavegan/BASIC5000_0154_gen.wav",
+    "sample_size": 160244
+  },
+  "ljspeech_full_band_melgan": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_full_band_melgan/LJ013-0060_gen.wav",
+    "sample_size": 141356
+  },
+  "ljspeech_hifiGAN": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_hifiGAN/LJ023-0093_generated.wav",
+    "sample_size": 395820
+  },
+  "ljspeech_melgan": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_melgan/LJ013-0060_gen.wav",
+    "sample_size": 141356
+  },
+  "ljspeech_melgan_large": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_melgan_large/LJ013-0060_gen.wav",
+    "sample_size": 141356
+  },
+  "ljspeech_multi_band_melgan": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_multi_band_melgan/LJ013-0060_gen.wav",
+    "sample_size": 141356
+  },
+  "ljspeech_parallel_wavegan": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_parallel_wavegan/LJ013-0060_gen.wav",
+    "sample_size": 141356
+  },
+  "ljspeech_waveglow": {
+    "count": 13100,
+    "sample_file": "generated_audio/ljspeech_waveglow/LJ007-0005.wav",
+    "sample_size": 317484
+  }
+}

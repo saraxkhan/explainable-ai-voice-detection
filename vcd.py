@@ -82,7 +82,24 @@ class Detector:
         raise RuntimeError(f"Label {self.fake_label!r} not in model output {[o['label'] for o in out]}")
 
     def score_windows(self, y, windows):
-        return np.array([self.p_fake(y[s:e]) for s, e in windows])
+        if not windows:
+            return np.array([], dtype=float)
+        if len(windows) == 1:
+            s, e = windows[0]
+            return np.array([self.p_fake(y[s:e])])
+        chunks = [{"raw": y[s:e].astype(np.float32), "sampling_rate": SR} for s, e in windows]
+        out_list = self.pipe(chunks, batch_size=len(windows))
+        scores = []
+        for out in out_list:
+            found = False
+            for o in out:
+                if o["label"] == self.fake_label:
+                    scores.append(float(o["score"]))
+                    found = True
+                    break
+            if not found:
+                raise RuntimeError(f"Label {self.fake_label!r} not in model output {[o['label'] for o in out]}")
+        return np.array(scores)
 
 
 class StubDetector:

@@ -1,0 +1,38 @@
+{
+  "description": "Trivial classifier predicting P(fake) inversely from leading-silence duration",
+  "n_bootstraps": 1000,
+  "seed": 42,
+  "splits": {
+    "val": {
+      "total_clips": 300,
+      "n_real": 150,
+      "n_fake": 150,
+      "eer": 0.36,
+      "eer_ci_95": [
+        0.29658270610282994,
+        0.41894793344068704
+      ],
+      "threshold_acc": 0.64,
+      "threshold_far": 0.36,
+      "threshold_fa_count": 54,
+      "threshold_det_rate": 0.64,
+      "threshold_det_count": 96
+    },
+    "test": {
+      "total_clips": 300,
+      "n_real": 150,
+      "n_fake": 150,
+      "eer": 0.17333333333333334,
+      "eer_ci_95": [
+        0.11849679813782493,
+        0.23012217114218364
+      ],
+      "threshold_acc": 0.7266666666666667,
+      "threshold_far": 0.44666666666666666,
+      "threshold_fa_count": 67,
+      "threshold_det_rate": 0.9,
+      "threshold_det_count": 135
+    }
+  },
+  "selected_val_threshold_seconds": 0.992
+}

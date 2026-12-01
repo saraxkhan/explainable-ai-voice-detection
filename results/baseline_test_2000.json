@@ -1,0 +1,194 @@
+{
+  "timestamp": "2026-11-29T11:00:06.307008+00:00",
+  "model": "motheecreator/Deepfake-audio-detection",
+  "seed": 42,
+  "max_clips_setting": 2000,
+  "n_bootstraps": 1000,
+  "splits": {
+    "test": {
+      "split": "test",
+      "total_clips": 2000,
+      "n_real": 856,
+      "n_fake": 1144,
+      "n_bootstraps": 1000,
+      "conditions": {
+        "clean": {
+          "eer": 0.00948058950395399,
+          "eer_ci_95": [
+            0.004516894846386683,
+            0.01498279275729001
+          ],
+          "acc": 0.993,
+          "f1": 0.9939024390243901,
+          "false_alarm_count": 11,
+          "false_alarm_total_real": 856,
+          "false_alarm_rate": 0.012850467289719626,
+          "false_alarm_ci_95": [
+            0.005903013688712659,
+            0.020620334162815498
+          ],
+          "generators": {
+            "A07": {
+              "detected": 87,
+              "total": 87,
+              "rate": 1.0
+            },
+            "A08": {
+              "detected": 91,
+              "total": 91,
+              "rate": 1.0
+            },
+            "A09": {
+              "detected": 84,
+              "total": 84,
+              "rate": 1.0
+            },
+            "A10": {
+              "detected": 90,
+              "total": 91,
+              "rate": 0.989010989010989
+            },
+            "A11": {
+              "detected": 86,
+              "total": 86,
+              "rate": 1.0
+            },
+            "A12": {
+              "detected": 90,
+              "total": 91,
+              "rate": 0.989010989010989
+            },
+            "A13": {
+              "detected": 87,
+              "total": 87,
+              "rate": 1.0
+            },
+            "A14": {
+              "detected": 87,
+              "total": 87,
+              "rate": 1.0
+            },
+            "A15": {
+              "detected": 86,
+              "total": 86,
+              "rate": 1.0
+            },
+            "A16": {
+              "detected": 86,
+              "total": 86,
+              "rate": 1.0
+            },
+            "A17": {
+              "detected": 91,
+              "total": 91,
+              "rate": 1.0
+            },
+            "A18": {
+              "detected": 86,
+              "total": 86,
+              "rate": 1.0
+            },
+            "A19": {
+              "detected": 88,
+              "total": 88,
+              "rate": 1.0
+            },
+            "edge_tts": {
+              "detected": 2,
+              "total": 3,
+              "rate": 0.6666666666666666
+            }
+          }
+        },
+        "phone": {
+          "eer": 0.05396706097640677,
+          "eer_ci_95": [
+            0.04352633700852563,
+            0.0655927760746229
+          ],
+          "acc": 0.952,
+          "f1": 0.9569120287253142,
+          "false_alarm_count": 18,
+          "false_alarm_total_real": 856,
+          "false_alarm_rate": 0.02102803738317757,
+          "false_alarm_ci_95": [
+            0.012470949918428911,
+            0.031112313139260418
+          ],
+          "generators": {
+            "A07": {
+              "detected": 87,
+              "total": 87,
+              "rate": 1.0
+            },
+            "A08": {
+              "detected": 91,
+              "total": 91,
+              "rate": 1.0
+            },
+            "A09": {
+              "detected": 84,
+              "total": 84,
+              "rate": 1.0
+            },
+            "A10": {
+              "detected": 84,
+              "total": 91,
+              "rate": 0.9230769230769231
+            },
+            "A11": {
+              "detected": 85,
+              "total": 86,
+              "rate": 0.9883720930232558
+            },
+            "A12": {
+              "detected": 74,
+              "total": 91,
+              "rate": 0.8131868131868132
+            },
+            "A13": {
+              "detected": 87,
+              "total": 87,
+              "rate": 1.0
+            },
+            "A14": {
+              "detected": 87,
+              "total": 87,
+              "rate": 1.0
+            },
+            "A15": {
+              "detected": 83,
+              "total": 86,
+              "rate": 0.9651162790697675
+            },
+            "A16": {
+              "detected": 71,
+              "total": 86,
+              "rate": 0.8255813953488372
+            },
+            "A17": {
+              "detected": 77,
+              "total": 91,
+              "rate": 0.8461538461538461
+            },
+            "A18": {
+              "detected": 84,
+              "total": 86,
+              "rate": 0.9767441860465116
+            },
+            "A19": {
+              "detected": 70,
+              "total": 88,
+              "rate": 0.7954545454545454
+            },
+            "edge_tts": {
+              "detected": 2,
+              "total": 3,
+              "rate": 0.6666666666666666
+            }
+          }
+        }
+      }
+    }
+  }
+}

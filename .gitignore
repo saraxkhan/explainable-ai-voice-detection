@@ -1,13 +1,45 @@
+# Virtual environments & caches
 .venv/
 __pycache__/
+*.pyc
+
+# Local audio data & raw datasets (Strict Rule: No audio in git)
 data/
 demo_clips/
-results.csv
+datasets/
+manual_test/
+data_pipeline/downloads/
+deploy_extracted/
 *.wav
 *.mp3
 *.m4a
 *.flac
-*.zip
-.gemini/
-deploy_extracted/
+*.ogg
+*.opus
 
+# Large archives & raw manifests
+*.zip
+*.tar
+*.tar.gz
+*.parquet
+manifest.csv
+*manifest*.csv
+
+# Model checkpoints & tokens
+*.pt
+*.pth
+*.bin
+*.safetensors
+checkpoints/
+.env
+*.token
+
+# System & IDE files
+.gemini/
+.idea/
+.vscode/
+
+# Keep results folder tracked
+!results/
+!results/*.json
+!results/*.csv

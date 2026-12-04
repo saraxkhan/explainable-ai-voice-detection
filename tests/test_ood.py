@@ -1,5 +1,5 @@
 """tests/test_ood.py - Unit tests for Out-of-Domain evaluation pipeline.
-Team CyberSync - Stage 2
+Stage 2
 """
 import os
 import json

@@ -1,4 +1,4 @@
-# Explainable AI Voice-Clone Detector (Team CyberSync) — Project Progress
+# Explainable AI Voice-Clone Detector — Project Progress
 
 ## Project Overview
 - **Goal**: Build a rigorous, explainable AI voice-clone detection pipeline with fair evaluation, fine-tuned detector, rich explainability features, and clear advisory outputs.

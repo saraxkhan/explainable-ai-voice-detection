@@ -1,5 +1,5 @@
 """train.py - Fine-tuning and ablation pipeline for Voice Clone Detection.
-Team CyberSync - Stage 2
+Stage 2
 
 Ablation Variants (all from facebook/wav2vec2-base with fixed seed 42):
 - V0: Pretrained baseline (motheecreator/Deepfake-audio-detection, no fine-tuning)

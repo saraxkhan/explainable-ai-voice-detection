@@ -81,7 +81,7 @@ tab_detector, tab_eval = st.tabs(["\U0001F50D Detector", "\U0001F4CA Evaluation"
 
 with tab_detector:
     st.title("\U0001F6E1 Explainable AI Voice-Clone Detector")
-    st.caption("Team CyberSync  |  Detect, explain and protect. Audio is processed on this machine and not stored.")
+    st.caption("Detect, explain and protect. Audio is processed on this machine and not stored.")
 
     demo_dir = "demo_clips"
     demo_files = []

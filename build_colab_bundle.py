@@ -1,5 +1,5 @@
 """build_colab_bundle.py - Creates a compact audio + manifest bundle for Google Colab training.
-Team CyberSync - Stage 2
+Stage 2
 
 Creates:
 - colab_bundle.zip containing:

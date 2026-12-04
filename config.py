@@ -1,5 +1,4 @@
 """Central configuration and reproducibility parameters for Voice Clone Detector.
-Team CyberSync
 """
 import os
 import random

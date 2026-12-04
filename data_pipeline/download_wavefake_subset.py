@@ -1,5 +1,5 @@
 """download_wavefake_subset.py - Extracts stratified WaveFake subset from Zenodo via HTTP range requests.
-Team CyberSync - Out-of-Domain Dataset Pipeline
+Out-of-Domain Dataset Pipeline
 
 Features:
 - Connects to Zenodo Record 5642694 without downloading the full 28.9 GB archive.

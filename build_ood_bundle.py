@@ -1,5 +1,5 @@
 """build_ood_bundle.py - Creates out-of-domain audio bundle (ood_bundle.zip).
-Team CyberSync - Stage 2 Out-of-Domain Evaluation
+Stage 2 Out-of-Domain Evaluation
 
 Packages:
 1. WaveFake subset (balanced real/fake, stratified across vocoders, up to 2,000 clips)

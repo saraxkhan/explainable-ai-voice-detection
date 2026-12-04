@@ -1,5 +1,5 @@
 """eval_ood.py - Out-of-domain evaluation on WaveFake, Edge-TTS, and ElevenLabs.
-Team CyberSync - Stage 2 Out-of-Domain Benchmark
+Stage 2 Out-of-Domain Benchmark
 
 Evaluates fine-tuned checkpoints (V1-V5, plus baseline V0) on out-of-domain audio:
 - WaveFake neural vocoders (melgan, hifigan, parallel_wavegan, waveglow, etc.)

@@ -10,7 +10,7 @@ pinned: false
 
 # Explainable AI Voice-Clone Detection
 
-Team CyberSync: Yaman Afzal, Sara Khan, Shreya Gupta. B.Tech CSE-AIML, BIET Lucknow.
+Yaman Afzal, Sara Khan, Shreya Gupta. B.Tech CSE-AIML, BIET Lucknow.
 
 A Streamlit app that checks whether a voice clip may be a cloned voice. It scores 3-second sliding windows with a `wav2vec 2.0` classifier, highlights flagged windows on a mel spectrogram, verifies the explanation with a window-deletion test, scans Whisper transcripts for scam phrases, and provides safe next steps.
 

@@ -1,5 +1,5 @@
 """augmentations.py - Audio preprocessing and augmentation pipelines for Voice Clone Detection.
-Team CyberSync - Stage 2
+Stage 2
 
 Supports:
 1. Silence trimming (librosa.effects.trim)

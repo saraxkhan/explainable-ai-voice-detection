@@ -14,16 +14,19 @@ import argparse
 import os
 import zipfile
 import pandas as pd
-import numpy as np
 
 import config
 import evaluate
 
 config.seed_everything(config.RANDOM_SEED)
 
+DEFAULT_MAX_TRAIN_CLIPS = 8000
+DEFAULT_MAX_TEST_CLIPS = 2000
+
 
 def build_bundle(manifest_path="manifest.csv", output_zip="colab_bundle.zip",
-                 max_train=8000, max_test=2000):
+                 max_train=DEFAULT_MAX_TRAIN_CLIPS, max_test=DEFAULT_MAX_TEST_CLIPS):
+    """Package stratified train/val/test audio clips and Stage 2 scripts into a zip bundle."""
     print("=" * 75)
     print("BUILDING COMPACT GOOGLE COLAB TRAINING BUNDLE")
     print(f"Max train clips: {max_train} | Max test clips: {max_test} | Seed: {config.RANDOM_SEED}")
@@ -134,8 +137,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", default="manifest.csv")
     parser.add_argument("--output", default="colab_bundle.zip")
-    parser.add_argument("--max-train", type=int, default=8000)
-    parser.add_argument("--max-test", type=int, default=2000)
+    parser.add_argument("--max-train", type=int, default=DEFAULT_MAX_TRAIN_CLIPS)
+    parser.add_argument("--max-test", type=int, default=DEFAULT_MAX_TEST_CLIPS)
     args = parser.parse_args()
 
     build_bundle(args.manifest, args.output, args.max_train, args.max_test)

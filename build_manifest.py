@@ -14,9 +14,7 @@ import argparse
 import glob
 import os
 import random
-import re
 import pandas as pd
-import numpy as np
 
 DEFAULT_SEED = 42
 AUDIO_EXTS = (".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a")
@@ -216,6 +214,7 @@ def extract_metadata_from_path(p, asv_mapping=None):
 
 
 def find_audio_files(search_dirs):
+    """Recursively discover supported audio files under `search_dirs`."""
     found = []
     for d in search_dirs:
         if os.path.exists(d):
@@ -312,6 +311,7 @@ def split_custom_records(records, seed=42, max_per_split=None):
 
 
 def build_manifest(search_dirs, output_csv="manifest.csv", seed=DEFAULT_SEED, max_per_split=None, existing_csv=None):
+    """Scan audio directories, assign protocol/disjoint splits, and write `manifest.csv`."""
     print("=" * 75)
     print("BUILDING DATASET MANIFEST (Phase A)")
     print(f"Random seed: {seed}")

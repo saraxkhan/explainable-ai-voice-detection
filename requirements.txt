@@ -12,3 +12,5 @@ edge-tts==7.3.1
 pytest==9.2.0
 scikit-learn==1.9.1
 tabulate==0.10.0
+requests==2.34.2
+huggingface-hub==2.4.0

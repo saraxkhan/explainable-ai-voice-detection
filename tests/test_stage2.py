@@ -1,8 +1,6 @@
 """test_stage2.py - Test suite for Stage 2 silence handling and ablation pipelines.
 """
 import numpy as np
-import torch
-import pytest
 
 import augmentations
 import train

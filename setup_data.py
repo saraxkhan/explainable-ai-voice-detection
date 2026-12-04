@@ -1,9 +1,12 @@
+"""setup_data.py - Download the initial 8 model-selection clips into data/."""
 import os
 from huggingface_hub import hf_hub_download
 import librosa
 import soundfile as sf
 
-TARGET_SR = 16000
+import config
+
+TARGET_SR = config.DEFAULT_SR
 
 os.makedirs("data/real", exist_ok=True)
 os.makedirs("data/fake/elevenlabs", exist_ok=True)

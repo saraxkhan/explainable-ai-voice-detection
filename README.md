@@ -14,9 +14,10 @@ Yaman Afzal, Sara Khan, Shreya Gupta. B.Tech CSE-AIML, BIET Lucknow.
 
 A Streamlit app that checks whether a voice clip may be a cloned voice. It scores 3-second sliding windows with a `wav2vec 2.0` classifier, highlights flagged windows on a mel spectrogram, verifies the explanation with a window-deletion test, scans Whisper transcripts for scam phrases, and provides safe next steps.
 
-## Run
+## Install & Run
 
 ```bash
+python -m venv .venv
 pip install -r requirements.txt
 streamlit run app.py
 ```
@@ -27,19 +28,41 @@ Run tests:
 pytest tests/
 ```
 
-## Main files
+(Optional for `.m4a` decoding: ensure `ffmpeg` is installed; see `packages.txt`.)
 
-| File | Purpose |
-|---|---|
-| `vcd.py` | Core logic (audio, phone simulation, windows, detector, deletion test, scam check) |
-| `app.py` | Streamlit interface (Upload, Record, Demo, Evaluation, Presentation mode) |
-| `build_manifest.py` | Builds `manifest.csv` with official ASVspoof splits and disjoint custom splits |
-| `evaluate.py` | Evaluates EER, per-generator detection rate, and false alarms with bootstrap 95% CIs |
-| `silence_trivial_classifier.py` | Shortcut control classifier using leading-silence duration alone |
-| `augmentations.py`, `train.py` | Silence trimming, symmetric silence injection, acoustic/phone augmentations, and V1–V4 training |
-| `train_colab.ipynb`, `eval_ood_colab.ipynb` | Google Colab GPU training & out-of-domain evaluation notebooks |
-| `eval_ood.py`, `build_ood_bundle.py` | Out-of-domain evaluator and WaveFake/Edge-TTS/ElevenLabs bundle builder |
-| `results/` | Saved JSON/CSV metrics and per-attack tables |
+## Models & Datasets Used
+
+- **Baseline / UI models**: [`motheecreator/Deepfake-audio-detection`](https://huggingface.co/motheecreator/Deepfake-audio-detection) (default `V0`), optional candidate checkpoints `MelodyMachine/Deepfake-audio-detection` and `Zeyadd-Mostaffa/Deepfake-Audio-Detection-v1` in `app.py`, plus `faster-whisper` (`tiny`) for optional scam-phrase transcription.
+- **Stage 2 fine-tuned backbone**: [`facebook/wav2vec2-base`](https://huggingface.co/facebook/wav2vec2-base) trained/evaluated across variants `V1`–`V4` and soft-voting ensemble `V5`.
+- **Primary dataset & evaluation protocol**: **ASVspoof 2019 LA** (`train`, `dev -> val`, `eval -> test`), Stage 1 sampled at `150 real + 150 fake` (`300` clips per split, seed `42`, `1,000` bootstrap resamples in `evaluate.py` / `silence_trivial_classifier.py`), and Stage 2 evaluated on `8,000` train / `571` val (`164 real, 407 fake`) / `2,000` test (`856 real, 1,144 fake`) clips with `1,000` bootstrap resamples. Auxiliary/OOD pipeline scripts cover `WaveFake` (Zenodo 5642694), `In-the-Wild`, and local `edge-tts` clips.
+
+## Folder Structure
+
+```text
+explainable-ai-voice-detection/
+├── app.py                        # Streamlit interface (Upload, Record, Demo, Evaluation, Presentation mode)
+├── vcd.py                        # Core detector wrapper, phone simulation, sliding windows, deletion test, cues
+├── config.py                     # Shared seed, audio, threshold, and path constants
+├── augmentations.py              # Silence trimming, symmetric silence injection, noise/reverb/phone augmentations
+├── build_manifest.py             # Builds manifest.csv with official ASVspoof 2019 LA and disjoint custom splits
+├── evaluate.py                   # Batch evaluation with EER, FAR, per-generator rates, and 95% bootstrap CIs
+├── check_silence_shortcut.py     # Leading/trailing silence forensic analysis
+├── silence_trivial_classifier.py # Trivial leading-silence baseline classifier
+├── train.py                      # Stage 2 wav2vec2-base fine-tuning and V0-V5 ablation evaluation
+├── eval_ood.py                   # Out-of-domain evaluation across clean/phone and normal/trimmed conditions
+├── build_colab_bundle.py         # Packs stratified ASVspoof training/eval bundle for Colab
+├── build_ood_bundle.py           # Packs WaveFake/Edge-TTS/ElevenLabs out-of-domain bundle for Colab
+├── gen_fakes.py                  # Generates bilingual English/Hindi Edge-TTS test clips
+├── setup_data.py                 # Downloads initial 8 model-selection clips
+├── remotezip.py                  # HTTP range-request ZIP reader used for WaveFake subset downloads
+├── data_pipeline/                # Dataset download scripts and guides (ASVspoof 2019 LA, WaveFake, In-the-Wild)
+├── results/                      # Saved JSON/CSV metrics and per-attack tables
+├── tests/                        # Unit tests (config, manifest, Stage 2 augmentations, OOD helpers)
+├── train_colab.ipynb             # Colab training and ablation notebook
+├── eval_ood_colab.ipynb          # Colab out-of-domain evaluation notebook
+├── Dockerfile / packages.txt     # Container deployment config (preloads baseline + Whisper tiny + ffmpeg)
+└── requirements.txt              # Pinned Python dependencies
+```
 
 ## Key findings (ASVspoof 2019 LA, test subset: 856 real, 1,144 fake)
 

@@ -1,6 +1,5 @@
 import os
 import pandas as pd
-import build_manifest
 
 def test_manifest_structure():
     assert os.path.exists("manifest.csv"), "manifest.csv must exist"

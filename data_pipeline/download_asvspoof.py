@@ -19,6 +19,7 @@ TARGET_DIR = os.path.join("datasets", "asvspoof2019_la")
 
 
 def print_info():
+    """Display dataset license, source URL, and download size."""
     print("=" * 70)
     print(f"Dataset: {DATASET_NAME}")
     print(f"License: {LICENSE}")
@@ -31,6 +32,7 @@ def print_info():
 
 
 def download_progress(count, block_size, total_size):
+    """Report download progress percentage and megabytes transferred."""
     if total_size > 0:
         percent = int(count * block_size * 100 / total_size)
         mb = count * block_size / (1024 * 1024)
@@ -41,6 +43,7 @@ def download_progress(count, block_size, total_size):
 
 
 def download_and_extract(confirm=False):
+    """Download and extract ASVspoof 2019 LA archive when `confirm=True`."""
     print_info()
     if not confirm:
         print("\n[NOTE] Downloading ~7.2 GB requires significant bandwidth and storage.")

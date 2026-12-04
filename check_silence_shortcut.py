@@ -14,7 +14,6 @@ import argparse
 import csv
 import json
 import os
-import sys
 import numpy as np
 import pandas as pd
 import librosa
@@ -25,10 +24,15 @@ import vcd
 import evaluate
 
 config.seed_everything(config.RANDOM_SEED)
-torch.set_num_threads(6)
+DEFAULT_NUM_THREADS = 6
+DEFAULT_MAX_CLIPS = 300
+DEFAULT_TOP_DB = 25.0
+MIN_TRIMMED_SECONDS = 0.5
+SCORE_THRESHOLD = 0.5
+torch.set_num_threads(DEFAULT_NUM_THREADS)
 
 
-def analyze_silence_and_trim(audio_path, max_seconds=20, top_db=25):
+def analyze_silence_and_trim(audio_path, max_seconds=config.MAX_AUDIO_SECONDS, top_db=DEFAULT_TOP_DB):
     """Load audio, compute silence durations, and return trimmed audio."""
     y = vcd.load_audio(audio_path, max_seconds)
     sr = config.DEFAULT_SR
@@ -41,8 +45,9 @@ def analyze_silence_and_trim(audio_path, max_seconds=20, top_db=25):
     trim_dur = len(y_trimmed) / sr
 
     # Safety: if entire clip was silence or very short (<0.5s), keep min 0.5s
-    if len(y_trimmed) < int(0.5 * sr):
-        y_trimmed = y[:int(0.5 * sr)] if len(y) >= int(0.5 * sr) else y
+    min_samples = int(MIN_TRIMMED_SECONDS * sr)
+    if len(y_trimmed) < min_samples:
+        y_trimmed = y[:min_samples] if len(y) >= min_samples else y
 
     return {
         "y_orig": y,
@@ -54,7 +59,14 @@ def analyze_silence_and_trim(audio_path, max_seconds=20, top_db=25):
     }
 
 
-def run_silence_check(manifest_path="manifest.csv", baseline_csv="results/results.csv", splits=("val", "test"), max_clips=300, top_db=25):
+def run_silence_check(
+    manifest_path="manifest.csv",
+    baseline_csv="results/results.csv",
+    splits=("val", "test"),
+    max_clips=DEFAULT_MAX_CLIPS,
+    top_db=DEFAULT_TOP_DB,
+):
+    """Evaluate baseline performance before vs. after silence trimming and save analysis."""
     print("=" * 75)
     print("SILENCE-SHORTCUT FORENSIC ANALYSIS")
     print(f"Top dB threshold for silence: {top_db} dB")
@@ -220,7 +232,7 @@ def run_silence_check(manifest_path="manifest.csv", baseline_csv="results/result
                 scores = sub["score"].values
                 e = evaluate.eer(y_true, scores)
                 m = evaluate.metrics(y_true, scores)
-                fa_count = int(np.sum((scores >= 0.5) & (y_true == 0)))
+                fa_count = int(np.sum((scores >= SCORE_THRESHOLD) & (y_true == 0)))
                 real_count = int(np.sum(y_true == 0))
                 far = float(fa_count / real_count) if real_count > 0 else 0.0
 
@@ -288,8 +300,8 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", default="manifest.csv", help="Path to manifest.csv")
     parser.add_argument("--baseline-csv", default="results/results.csv", help="Path to existing baseline results.csv")
     parser.add_argument("--splits", nargs="+", default=["val", "test"], help="Splits to evaluate")
-    parser.add_argument("--max-clips", type=int, default=300, help="Max clips per split")
-    parser.add_argument("--top-db", type=float, default=25.0, help="Decibel threshold for silence trimming")
+    parser.add_argument("--max-clips", type=int, default=DEFAULT_MAX_CLIPS, help="Max clips per split")
+    parser.add_argument("--top-db", type=float, default=DEFAULT_TOP_DB, help="Decibel threshold for silence trimming")
     args = parser.parse_args()
 
     run_silence_check(manifest_path=args.manifest, baseline_csv=args.baseline_csv, splits=args.splits, max_clips=args.max_clips, top_db=args.top_db)

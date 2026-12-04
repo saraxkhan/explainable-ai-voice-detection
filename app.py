@@ -20,9 +20,17 @@ MODELS = ["motheecreator/Deepfake-audio-detection", "MelodyMachine/Deepfake-audi
           "Zeyadd-Mostaffa/Deepfake-Audio-Detection-v1"]
 COLORS = {"Safe": "#0A7F75", "Suspicious": "#B07C00", "Likely Cloned": "#E0245E"}
 
+DEFAULT_WIN_SECONDS = 3.0
+DEFAULT_HOP_SECONDS = 1.5
+DEFAULT_SAFE_THRESHOLD = 0.35
+DEFAULT_SUSPICIOUS_THRESHOLD = 0.65
+MEL_BANDS = 64
+MEL_FMAX_HZ = 8000
+
 
 @st.cache_resource(show_spinner="Loading detector model (first run downloads it)...")
 def get_detector(model_id):
+    """Load and cache the Hugging Face detector or development stub."""
     if os.environ.get("VCD_STUB") == "1":
         return vcd.StubDetector()
     return vcd.Detector(model_id)
@@ -53,9 +61,9 @@ if presentation_mode:
     model_id = MODELS[0]
     det = get_detector(model_id)
     det.fake_label = "fake"
-    win_s = 3.0
-    hop_s = 1.5
-    low, high = 0.35, 0.65
+    win_s = DEFAULT_WIN_SECONDS
+    hop_s = DEFAULT_HOP_SECONDS
+    low, high = DEFAULT_SAFE_THRESHOLD, DEFAULT_SUSPICIOUS_THRESHOLD
     phone = False
     use_asr = True
 else:
@@ -70,9 +78,15 @@ else:
     idx = det.labels.index(det.guess) if det.guess in det.labels else 0
     det.fake_label = st.sidebar.selectbox("Which model label means FAKE?", det.labels, index=idx,
                                           help="Check this on one known-real and one known-fake clip.")
-    win_s = st.sidebar.slider("Window length (s)", 2.0, 5.0, 3.0, 0.5)
-    hop_s = st.sidebar.slider("Window hop (s)", 0.5, 3.0, 1.5, 0.5)
-    low, high = st.sidebar.slider("Verdict thresholds (Safe | Suspicious | Cloned)", 0.05, 0.95, (0.35, 0.65), 0.05)
+    win_s = st.sidebar.slider("Window length (s)", 2.0, 5.0, DEFAULT_WIN_SECONDS, 0.5)
+    hop_s = st.sidebar.slider("Window hop (s)", 0.5, 3.0, DEFAULT_HOP_SECONDS, 0.5)
+    low, high = st.sidebar.slider(
+        "Verdict thresholds (Safe | Suspicious | Cloned)",
+        0.05,
+        0.95,
+        (DEFAULT_SAFE_THRESHOLD, DEFAULT_SUSPICIOUS_THRESHOLD),
+        0.05,
+    )
     phone = st.sidebar.checkbox("Simulate phone line (8 kHz, codec, noise)", help="Robustness demo: degrade the audio first.")
     use_asr = st.sidebar.checkbox("Scam-phrase check (Whisper tiny)", value=True)
 
@@ -123,6 +137,7 @@ with tab_detector:
 
 @st.cache_data(show_spinner="Analyzing voice clone artifacts and speech patterns...")
 def cached_analyze(_det, audio_bytes, ext, win_s, hop_s, low, high, phone, use_asr):
+    """Run full audio analysis, optional phone simulation, ASR, and cue extraction."""
     with tempfile.NamedTemporaryFile(suffix=ext or ".wav", delete=False) as tmp:
         tmp.write(audio_bytes)
         tmp_name = tmp.name
@@ -172,8 +187,13 @@ if st.button("Analyze", type="primary", disabled=data is None):
 
         # ---- explanation plot: spectrogram with flagged windows + per-window score
         fig, ax = plt.subplots(2, 1, figsize=(10, 5), gridspec_kw={"height_ratios": [3, 1.3]}, sharex=True)
-        S = librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=vcd.SR, n_mels=64, fmax=8000), ref=np.max)
-        librosa.display.specshow(S, sr=vcd.SR, x_axis="time", y_axis="mel", fmax=8000, ax=ax[0], cmap="magma")
+        S = librosa.power_to_db(
+            librosa.feature.melspectrogram(y=y, sr=vcd.SR, n_mels=MEL_BANDS, fmax=MEL_FMAX_HZ),
+            ref=np.max,
+        )
+        librosa.display.specshow(
+            S, sr=vcd.SR, x_axis="time", y_axis="mel", fmax=MEL_FMAX_HZ, ax=ax[0], cmap="magma"
+        )
         mids = []
         for (s, e), p in zip(res["windows"], res["scores"]):
             mids.append((s + e) / 2 / vcd.SR)

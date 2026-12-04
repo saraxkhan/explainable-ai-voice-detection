@@ -23,15 +23,12 @@ import datetime
 import glob
 import json
 import os
-import sys
 import time
 import numpy as np
-import pandas as pd
 import soundfile as sf
 import torch
-import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
-from transformers import AutoFeatureExtractor, AutoModelForAudioClassification, get_linear_schedule_with_warmup
+from transformers import AutoModelForAudioClassification, get_linear_schedule_with_warmup
 
 import config
 import evaluate
@@ -42,6 +39,11 @@ config.seed_everything(config.RANDOM_SEED)
 BASE_MODEL_NAME = "facebook/wav2vec2-base"
 LABEL2ID = {"real": 0, "fake": 1}
 ID2LABEL = {0: "real", 1: "fake"}
+DEFAULT_EPOCHS = 5
+DEFAULT_BATCH_SIZE = 16
+DEFAULT_LR = 3e-5
+DEFAULT_MAX_TRAIN_CLIPS = 8000
+DEFAULT_N_BOOTSTRAPS = 1000
 
 
 class AudioDataset(Dataset):
@@ -183,7 +185,8 @@ def to_serializable(val):
     return val
 
 
-def train_one_epoch(model, loader, optimizer, scheduler, scaler, device, epoch=1, total_epochs=5, log_interval=25):
+def train_one_epoch(model, loader, optimizer, scheduler, scaler, device, epoch=1, total_epochs=DEFAULT_EPOCHS, log_interval=25):
+    """Run one training epoch with optional fp16 AMP scaling and periodic logging."""
     model.train()
     total_loss = 0.0
     epoch_start = time.time()
@@ -260,7 +263,9 @@ def evaluate_model_on_items(model, items, eval_mode="trimmed", condition="clean"
 
 
 def train_variant(variant="V2", manifest_path="manifest.csv", checkpoint_dir="checkpoints",
-                  epochs=5, batch_size=16, lr=3e-5, max_train_clips=8000, device=None):
+                  epochs=DEFAULT_EPOCHS, batch_size=DEFAULT_BATCH_SIZE, lr=DEFAULT_LR,
+                  max_train_clips=DEFAULT_MAX_TRAIN_CLIPS, device=None):
+    """Train one ablation variant (V1-V4) with early stopping on validation EER."""
     if device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -527,8 +532,6 @@ def full_evaluation(variants, manifest_path="manifest.csv", checkpoint_dir="chec
                 for cond in ["clean", "phone"]:
                     cond_name = f"{eval_mode}_{cond}"
                     if var == "V5":
-                        m1 = loaded_models[top_2_names[0]]
-                        m2 = loaded_models[top_2_names[1]]
                         s1 = raw_scores[top_2_names[0]][sp_name][eval_mode][cond]["scores"]
                         s2 = raw_scores[top_2_names[1]][sp_name][eval_mode][cond]["scores"]
                         scores = 0.5 * (s1 + s2)
@@ -620,20 +623,20 @@ def full_evaluation(variants, manifest_path="manifest.csv", checkpoint_dir="chec
 
                     # EER and general metrics
                     eer_val = evaluate.eer(y_true, scores)
-                    b_ci = evaluate.bootstrap_ci(y_true, scores, n_bootstraps=1000, seed=config.RANDOM_SEED)
+                    b_ci = evaluate.bootstrap_ci(y_true, scores, n_bootstraps=DEFAULT_N_BOOTSTRAPS, seed=config.RANDOM_SEED)
                     met = evaluate.metrics(y_true, scores, thr=chosen_thr)
 
                     # False alarm rate on real clips at chosen val threshold
                     real_scores = scores[y_true == 0]
                     total_real = len(real_scores)
                     fa_count = int(np.sum(real_scores >= chosen_thr))
-                    fa_rate, fa_ci = compute_rate_ci(real_scores, chosen_thr, n_boot=1000, seed=config.RANDOM_SEED)
+                    fa_rate, fa_ci = compute_rate_ci(real_scores, chosen_thr, n_boot=DEFAULT_N_BOOTSTRAPS, seed=config.RANDOM_SEED)
 
                     # Detection rate on fake clips at chosen val threshold
                     fake_scores = scores[y_true == 1]
                     total_fake = len(fake_scores)
                     det_count = int(np.sum(fake_scores >= chosen_thr))
-                    det_rate, det_ci = compute_rate_ci(fake_scores, chosen_thr, n_boot=1000, seed=config.RANDOM_SEED)
+                    det_rate, det_ci = compute_rate_ci(fake_scores, chosen_thr, n_boot=DEFAULT_N_BOOTSTRAPS, seed=config.RANDOM_SEED)
 
                     # Per-attack detection on test split
                     attacks_stat = {}
@@ -741,10 +744,10 @@ if __name__ == "__main__":
     parser.add_argument("--variant", choices=["V1", "V2", "V3", "V4", "all", "eval"], default="V2")
     parser.add_argument("--manifest", default="manifest.csv", help="Path to manifest.csv")
     parser.add_argument("--checkpoints", default="checkpoints", help="Path to save checkpoints")
-    parser.add_argument("--epochs", type=int, default=5, help="Number of training epochs")
-    parser.add_argument("--batch-size", type=int, default=16, help="Batch size")
-    parser.add_argument("--lr", type=float, default=3e-5, help="Learning rate")
-    parser.add_argument("--max-train-clips", type=int, default=8000, help="Max train clips for stratified subset")
+    parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS, help="Number of training epochs")
+    parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size")
+    parser.add_argument("--lr", type=float, default=DEFAULT_LR, help="Learning rate")
+    parser.add_argument("--max-train-clips", type=int, default=DEFAULT_MAX_TRAIN_CLIPS, help="Max train clips for stratified subset")
     args = parser.parse_args()
 
     if args.variant == "all":

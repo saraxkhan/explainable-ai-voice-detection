@@ -1,4 +1,3 @@
-import os
 import config
 
 def test_config_constants():

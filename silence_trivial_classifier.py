@@ -14,8 +14,12 @@ import evaluate
 
 config.seed_everything(config.RANDOM_SEED)
 
+DEFAULT_N_BOOTSTRAPS = 1000
+DEFAULT_INIT_THRESHOLD_S = 0.5
 
-def evaluate_trivial_classifier(csv_path="results/silence_analysis.csv", n_bootstraps=1000):
+
+def evaluate_trivial_classifier(csv_path="results/silence_analysis.csv", n_bootstraps=DEFAULT_N_BOOTSTRAPS):
+    """Evaluate how accurately leading-silence duration alone separates real and fake clips."""
     if not os.path.exists(csv_path):
         raise FileNotFoundError(f"Silence analysis CSV '{csv_path}' not found.")
 
@@ -34,11 +38,10 @@ def evaluate_trivial_classifier(csv_path="results/silence_analysis.csv", n_boots
     val_sub = df_unique[df_unique["split"] == "val"]
     val_y = val_sub["label"].values
     val_lead = val_sub["lead_silence"].values
-    val_scores = -val_lead
 
     # Search threshold on val
     best_diff = 1.0
-    val_thr_silence = 0.5  # in seconds
+    val_thr_silence = DEFAULT_INIT_THRESHOLD_S  # in seconds
     for t_cand in np.unique(val_lead):
         # Predict fake if lead_silence < t_cand
         pred_fake = val_lead < t_cand
@@ -110,7 +113,7 @@ def evaluate_trivial_classifier(csv_path="results/silence_analysis.csv", n_boots
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", default="results/silence_analysis.csv", help="Path to silence_analysis.csv")
-    parser.add_argument("--bootstraps", type=int, default=1000, help="Number of bootstrap resamples")
+    parser.add_argument("--bootstraps", type=int, default=DEFAULT_N_BOOTSTRAPS, help="Number of bootstrap resamples")
     args = parser.parse_args()
 
     evaluate_trivial_classifier(csv_path=args.csv, n_bootstraps=args.bootstraps)

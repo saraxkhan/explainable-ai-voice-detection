@@ -13,6 +13,7 @@ Kept strictly out of git via .gitignore (*.zip, *manifest*.csv).
 """
 import argparse
 import glob
+import json
 import os
 import shutil
 import zipfile
@@ -24,6 +25,8 @@ import librosa
 import config
 
 config.seed_everything(config.RANDOM_SEED)
+
+DEFAULT_MAX_WAVEFAKE_CLIPS = 2000
 
 AUDIO_EXTS = (".wav", ".flac", ".mp3", ".ogg", ".opus", ".m4a")
 VOCODER_NAMES = [
@@ -99,8 +102,9 @@ def build_ood_bundle(wavefake_dir="datasets/wavefake",
                      ljspeech_dir="datasets/ljspeech",
                      output_zip="ood_bundle.zip",
                      output_manifest="ood_manifest.csv",
-                     max_wavefake_clips=2000,
+                     max_wavefake_clips=DEFAULT_MAX_WAVEFAKE_CLIPS,
                      seed=config.RANDOM_SEED):
+    """Build a zipped out-of-domain evaluation dataset and manifest from local sources."""
     print("=" * 75)
     print("BUILDING OUT-OF-DOMAIN EVALUATION BUNDLE (ood_bundle.zip)")
     print(f"WaveFake dir: {wavefake_dir} | LJSpeech dir: {ljspeech_dir}")
@@ -330,7 +334,7 @@ if __name__ == "__main__":
     parser.add_argument("--ljspeech-dir", type=str, default="datasets/ljspeech", help="Directory where LJSpeech reference audio is placed")
     parser.add_argument("--output-zip", type=str, default="ood_bundle.zip", help="Output ZIP file name")
     parser.add_argument("--output-manifest", type=str, default="ood_manifest.csv", help="Output manifest CSV name")
-    parser.add_argument("--max-wavefake", type=int, default=2000, help="Max clips to sample from WaveFake")
+    parser.add_argument("--max-wavefake", type=int, default=DEFAULT_MAX_WAVEFAKE_CLIPS, help="Max clips to sample from WaveFake")
     parser.add_argument("--seed", type=int, default=config.RANDOM_SEED, help="Random seed")
     args = parser.parse_args()
 

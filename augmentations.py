@@ -16,21 +16,32 @@ from scipy.signal import butter, sosfilt
 import config
 
 SR = config.DEFAULT_SR
-TARGET_SAMPLES = int(4.0 * SR)  # 64,000 samples (4.0 seconds)
+TARGET_DURATION_SECONDS = 4.0
+TARGET_SAMPLES = int(TARGET_DURATION_SECONDS * SR)  # 64,000 samples (4.0 seconds)
+DEFAULT_TOP_DB = 25.0
+MIN_TRIMMED_SECONDS = 0.5
+DEFAULT_SILENCE_MIN_S = 0.0
+DEFAULT_SILENCE_MAX_S = 1.5
+DEFAULT_PHONE_SR = 8000
+DEFAULT_PHONE_SNR_DB = 18.0
+DEFAULT_PHONE_LOW_HZ = 300
+DEFAULT_PHONE_HIGH_HZ = 3400
+PHONE_MU = 255.0
 
 
-def trim_silence(y, top_db=25.0):
+def trim_silence(y, top_db=DEFAULT_TOP_DB):
     """Trim leading and trailing silence with a minimum safety floor."""
     if len(y) == 0:
         return y
-    y_trimmed, index = librosa.effects.trim(y, top_db=top_db)
+    y_trimmed, _ = librosa.effects.trim(y, top_db=top_db)
     # If entire audio was silence or trimmed < 0.5s, keep at least 0.5s
-    if len(y_trimmed) < int(0.5 * SR):
-        y_trimmed = y[:int(0.5 * SR)] if len(y) >= int(0.5 * SR) else y
+    min_samples = int(MIN_TRIMMED_SECONDS * SR)
+    if len(y_trimmed) < min_samples:
+        y_trimmed = y[:min_samples] if len(y) >= min_samples else y
     return y_trimmed.astype(np.float32)
 
 
-def inject_random_silence(y, min_s=0.0, max_s=1.5, sr=SR, rng=None):
+def inject_random_silence(y, min_s=DEFAULT_SILENCE_MIN_S, max_s=DEFAULT_SILENCE_MAX_S, sr=SR, rng=None):
     """Inject symmetric random leading and trailing silence.
     
     CRITICAL: Must be applied with identical parameters to BOTH real and fake
@@ -97,27 +108,27 @@ def add_reverb(y, sr=SR, room_decay=0.3, num_reflections=8, rng=None):
     return out.astype(np.float32)
 
 
-def simulate_phone_channel(y, sr=SR, snr_db=18.0, rng=None):
+def simulate_phone_channel(y, sr=SR, snr_db=DEFAULT_PHONE_SNR_DB, rng=None):
     """Simulate PSTN telephone channel: 8 kHz downsample, 300-3400 Hz bandpass, mu-law companding, line noise."""
     if rng is None:
         rng = np.random.default_rng()
     # Resample to 8 kHz telephone band
-    y8 = librosa.resample(y, orig_sr=sr, target_sr=8000)
+    y8 = librosa.resample(y, orig_sr=sr, target_sr=DEFAULT_PHONE_SR)
     # 300 - 3400 Hz Butterworth bandpass
-    sos = butter(4, [300, 3400], btype="band", fs=8000, output="sos")
+    sos = butter(4, [DEFAULT_PHONE_LOW_HZ, DEFAULT_PHONE_HIGH_HZ], btype="band", fs=DEFAULT_PHONE_SR, output="sos")
     y8 = sosfilt(sos, y8)
     # Mu-law 8-bit companding quantization
-    mu = 255.0
+    mu = PHONE_MU
     x = np.clip(y8, -1.0, 1.0)
     comp = np.sign(x) * np.log1p(mu * np.abs(x)) / np.log1p(mu)
-    quant = np.round((comp + 1.0) / 2.0 * 255.0) / 255.0 * 2.0 - 1.0
+    quant = np.round((comp + 1.0) / 2.0 * PHONE_MU) / PHONE_MU * 2.0 - 1.0
     y8 = np.sign(quant) * ((1.0 + mu) ** np.abs(quant) - 1.0) / mu
     # Line noise
     sig_power = np.mean(y8 ** 2) + 1e-12
     noise = rng.normal(0, np.sqrt(sig_power / (10 ** (snr_db / 10.0))), size=y8.shape)
     y8 = y8 + noise
     # Resample back to 16 kHz
-    out = librosa.resample(y8.astype(np.float32), orig_sr=8000, target_sr=sr)
+    out = librosa.resample(y8.astype(np.float32), orig_sr=DEFAULT_PHONE_SR, target_sr=sr)
     n = len(y)
     out = np.pad(out, (0, max(0, n - len(out))))[:n]
     return out.astype(np.float32)
@@ -133,11 +144,11 @@ def apply_pipeline(y, variant="V2", is_training=True, rng=None):
         return crop_or_pad(y, TARGET_SAMPLES, random_crop=is_training, rng=rng)
 
     # V2, V3, V4: Apply silence trimming first
-    y_proc = trim_silence(y, top_db=25.0)
+    y_proc = trim_silence(y, top_db=DEFAULT_TOP_DB)
 
     # During training: add symmetric random silence to BOTH real and fake
     if is_training:
-        y_proc = inject_random_silence(y_proc, min_s=0.0, max_s=1.5, sr=SR, rng=rng)
+        y_proc = inject_random_silence(y_proc, min_s=DEFAULT_SILENCE_MIN_S, max_s=DEFAULT_SILENCE_MAX_S, sr=SR, rng=rng)
 
     # V3 & V4: Add noise and reverb augmentations
     if variant in ["V3", "V4"] and is_training:

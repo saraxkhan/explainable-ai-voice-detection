@@ -36,6 +36,8 @@ checkpoints/
 *.token
 
 # System & IDE files
+.pytest_cache/
+scratch/
 .gemini/
 .idea/
 .vscode/

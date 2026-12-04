@@ -8,7 +8,6 @@ Portal: https://deepfake-total.com/in_the_wild
 """
 import argparse
 import os
-import sys
 
 DATASET_NAME = "In-the-Wild (ITW) Audio Deepfake Dataset"
 LICENSE = "Creative Commons Attribution 4.0 International (CC-BY 4.0)"
@@ -17,6 +16,7 @@ TARGET_DIR = os.path.join("datasets", "in_the_wild")
 
 
 def print_info():
+    """Display dataset license, source repository, and composition details."""
     print("=" * 70)
     print(f"Dataset: {DATASET_NAME}")
     print(f"Authors: Nicolas M. Müller et al. (Fraunhofer AISEC)")
@@ -29,6 +29,7 @@ def print_info():
 
 
 def download(subset_only=True):
+    """Download In-the-Wild metadata or full dataset via huggingface_hub."""
     print_info()
     try:
         from huggingface_hub import snapshot_download

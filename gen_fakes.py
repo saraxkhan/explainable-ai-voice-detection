@@ -11,8 +11,10 @@ import edge_tts
 import librosa
 import soundfile as sf
 
+import config
+
 TARGET_DIR = os.path.join("data", "fake", "edge_tts")
-TARGET_SR = 16000
+TARGET_SR = config.DEFAULT_SR
 
 CLIPS = [
     # English clips
@@ -81,6 +83,7 @@ CLIPS = [
 
 
 async def generate_clip(item):
+    """Synthesize a single edge-tts utterance and save as 16 kHz mono WAV."""
     out_path = os.path.join(TARGET_DIR, item["filename"])
     with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
         tmp_name = tmp.name
@@ -88,13 +91,12 @@ async def generate_clip(item):
     try:
         communicate = edge_tts.Communicate(item["text"], item["voice"])
         await communicate.save(tmp_name)
-        
+
         # Load and convert to 16 kHz mono WAV
         y, _ = librosa.load(tmp_name, sr=TARGET_SR, mono=True)
-        # normalize peak
-        peak = float(librosa.util.normalize(y).max())
+        peak = float(max(abs(y.min()), abs(y.max()))) if len(y) > 0 else 0.0
         if peak > 0:
-            y = y / max(abs(y.min()), abs(y.max())) * 0.95
+            y = y / peak * 0.95
         sf.write(out_path, y, TARGET_SR, subtype="PCM_16")
         duration = len(y) / TARGET_SR
         print(f"Generated: {item['filename']} | Voice: {item['voice']} | Duration: {duration:.2f}s | Scam: {item['is_scam']}")
@@ -107,6 +109,7 @@ async def generate_clip(item):
 
 
 async def main():
+    """Generate all configured edge-tts clips into TARGET_DIR."""
     os.makedirs(TARGET_DIR, exist_ok=True)
     print(f"Generating 10 AI speech clips into {TARGET_DIR}...")
     for item in CLIPS:

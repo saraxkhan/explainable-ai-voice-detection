@@ -24,6 +24,7 @@ FILES = [
 
 
 def print_info():
+    """Display WaveFake license, Zenodo source, and archive links."""
     print("=" * 70)
     print(f"Dataset: {DATASET_NAME}")
     print(f"License: {LICENSE}")
@@ -38,6 +39,7 @@ def print_info():
 
 
 def download_progress(count, block_size, total_size):
+    """Report download progress percentage and megabytes transferred."""
     if total_size > 0:
         percent = int(count * block_size * 100 / total_size)
         mb = count * block_size / (1024 * 1024)
@@ -48,6 +50,7 @@ def download_progress(count, block_size, total_size):
 
 
 def download_and_extract(confirm=False):
+    """Download and extract WaveFake zip archives when `confirm=True`."""
     print_info()
     if not confirm:
         print("\n[NOTE] Zenodo files may require downloading via browser if bot rate-limits apply.")

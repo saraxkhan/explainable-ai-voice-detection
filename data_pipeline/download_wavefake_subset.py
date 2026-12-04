@@ -53,6 +53,7 @@ def download_wavefake_subset(output_dir="datasets/wavefake",
                              clips_per_vocoder=150,
                              clips_tts=100,
                              seed=config.RANDOM_SEED):
+    """Extract a stratified English WaveFake subset from Zenodo via HTTP range requests."""
     print("=" * 80)
     print("REMOTE WAVEFAKE SUBSET EXTRACTION (HTTP Range Requests on Zenodo)")
     print(f"Target: {clips_per_vocoder} clips per English vocoder ({len(ENGLISH_VOCODERS)} vocoders)")

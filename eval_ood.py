@@ -21,14 +21,11 @@ Crucial Protocols:
 import argparse
 import json
 import os
-import sys
 import numpy as np
 import pandas as pd
 import torch
-import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
 from transformers import AutoModelForAudioClassification
-import soundfile as sf
 import librosa
 
 import config
@@ -40,6 +37,11 @@ config.seed_everything(config.RANDOM_SEED)
 
 LABEL2ID = {"real": 0, "fake": 1}
 ID2LABEL = {0: "real", 1: "fake"}
+DEFAULT_PHONE_SNR_DB = augmentations.DEFAULT_PHONE_SNR_DB
+DEFAULT_TOP_DB = augmentations.DEFAULT_TOP_DB
+DEFAULT_THRESHOLD = 0.5
+DEFAULT_BATCH_SIZE = 16
+DEFAULT_N_BOOTSTRAPS = 1000
 
 
 class OODAudioDataset(Dataset):
@@ -66,11 +68,11 @@ class OODAudioDataset(Dataset):
 
         # 1. Apply phone line simulation if condition == "phone"
         if self.condition == "phone":
-            y = augmentations.simulate_phone_channel(y, sr=self.sr, snr_db=18.0)
+            y = augmentations.simulate_phone_channel(y, sr=self.sr, snr_db=DEFAULT_PHONE_SNR_DB)
 
         # 2. Apply trimming if eval_mode == "trimmed"
         if self.eval_mode == "trimmed":
-            y = augmentations.trim_silence(y, top_db=25.0)
+            y = augmentations.trim_silence(y, top_db=DEFAULT_TOP_DB)
 
         # 3. Fixed-length center-crop or pad to 4.0s (64,000 samples)
         y_proc = augmentations.crop_or_pad(y, augmentations.TARGET_SAMPLES, random_crop=False)
@@ -109,7 +111,7 @@ def load_ood_items(manifest_path):
     return items
 
 
-def load_thresholds(threshold_file, default_thr=0.5):
+def load_thresholds(threshold_file, default_thr=DEFAULT_THRESHOLD):
     """Load validation-selected thresholds strictly from val results.
     
     Ensures ZERO threshold selection or tuning on out-of-domain data.
@@ -136,7 +138,7 @@ def load_thresholds(threshold_file, default_thr=0.5):
 
 
 @torch.no_grad()
-def predict_probabilities(model, items, eval_mode="trimmed", condition="clean", batch_size=16, device="cpu"):
+def predict_probabilities(model, items, eval_mode="trimmed", condition="clean", batch_size=DEFAULT_BATCH_SIZE, device="cpu"):
     """Run model inference and return probability array for fake class (1)."""
     model.eval()
     dataset = OODAudioDataset(items, eval_mode=eval_mode, condition=condition)
@@ -159,7 +161,7 @@ def predict_probabilities(model, items, eval_mode="trimmed", condition="clean", 
     return np.array(all_probs), np.array(all_labels)
 
 
-def compute_ood_metrics(y_true, scores, items, threshold=0.5, n_bootstraps=1000, seed=config.RANDOM_SEED):
+def compute_ood_metrics(y_true, scores, items, threshold=DEFAULT_THRESHOLD, n_bootstraps=DEFAULT_N_BOOTSTRAPS, seed=config.RANDOM_SEED):
     """Compute comprehensive out-of-domain metrics without selecting any threshold."""
     y_true = np.asarray(y_true)
     scores = np.asarray(scores)
@@ -230,7 +232,8 @@ def run_ood_evaluation(manifest_path="ood_manifest.csv",
                        output_csv="results/ood_evaluation.csv",
                        variants=None,
                        device=None,
-                       n_bootstraps=1000):
+                       n_bootstraps=DEFAULT_N_BOOTSTRAPS):
+    """Evaluate checkpoints across clean/phone and normal/trimmed OOD conditions."""
     if device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if variants is None:
@@ -253,7 +256,7 @@ def run_ood_evaluation(manifest_path="ood_manifest.csv",
         print(f"  • {gen:20s}: {count:4d} clips")
 
     # 2. Load validation thresholds
-    val_thresholds = load_thresholds(threshold_file, default_thr=0.5)
+    val_thresholds = load_thresholds(threshold_file, default_thr=DEFAULT_THRESHOLD)
 
     # 3. Load models
     loaded_models = {}
@@ -321,7 +324,7 @@ def run_ood_evaluation(manifest_path="ood_manifest.csv",
     for var in eval_variant_list:
         print(f"\n" + "-" * 70)
         print(f"EVALUATING VARIANT: {var}")
-        thr = val_thresholds.get(var, 0.5)
+        thr = val_thresholds.get(var, DEFAULT_THRESHOLD)
         print(f"Using fixed validation threshold: {thr:.4f}")
         print("-" * 70)
         all_results[var] = {}
@@ -410,7 +413,7 @@ if __name__ == "__main__":
     parser.add_argument("--output-csv", type=str, default="results/ood_evaluation.csv", help="Output CSV path")
     parser.add_argument("--variants", type=str, default="V1,V2,V3,V4,V5", help="Comma-separated variants to test")
     parser.add_argument("--device", type=str, default=None, help="Device (cpu or cuda)")
-    parser.add_argument("--n-bootstraps", type=int, default=1000, help="Bootstrap resamples for 95% CI")
+    parser.add_argument("--n-bootstraps", type=int, default=DEFAULT_N_BOOTSTRAPS, help="Bootstrap resamples for 95% CI")
     args = parser.parse_args()
 
     variant_list = [v.strip() for v in args.variants.split(",") if v.strip()]

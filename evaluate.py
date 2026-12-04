@@ -16,7 +16,6 @@ Reports:
 import argparse
 import csv
 import datetime
-import glob
 import json
 import os
 import sys
@@ -28,14 +27,18 @@ import config
 import vcd
 
 config.seed_everything(config.RANDOM_SEED)
-torch.set_num_threads(6)
+DEFAULT_NUM_THREADS = 6
+DEFAULT_SCORE_THRESHOLD = 0.5
+DEFAULT_N_BOOTSTRAPS = 1000
+torch.set_num_threads(DEFAULT_NUM_THREADS)
 
 
 def eer(y_true, scores):
+    """Compute Equal Error Rate (EER) from binary labels and predicted fake scores."""
     y_true, scores = np.asarray(y_true), np.asarray(scores)
     if len(np.unique(y_true)) < 2:
         return float("nan")
-    best = (9.0, 0.5)
+    best = (9.0, DEFAULT_SCORE_THRESHOLD)
     for t in np.concatenate([[0.0], np.unique(scores), [1.01]]):
         pred = scores >= t
         far = np.mean(pred[y_true == 0])      # real flagged as fake
@@ -45,7 +48,8 @@ def eer(y_true, scores):
     return float(best[1])
 
 
-def metrics(y_true, scores, thr=0.5):
+def metrics(y_true, scores, thr=DEFAULT_SCORE_THRESHOLD):
+    """Compute accuracy, F1, and EER at decision threshold `thr`."""
     y_true, pred = np.asarray(y_true), np.asarray(scores) >= thr
     tp = np.sum(pred & (y_true == 1))
     fp = np.sum(pred & (y_true == 0))
@@ -58,7 +62,7 @@ def metrics(y_true, scores, thr=0.5):
     return {"acc": acc, "f1": f1, "eer": e}
 
 
-def bootstrap_ci(y_true, scores, n_bootstraps=1000, seed=config.RANDOM_SEED, alpha=0.05):
+def bootstrap_ci(y_true, scores, n_bootstraps=DEFAULT_N_BOOTSTRAPS, seed=config.RANDOM_SEED, alpha=0.05):
     """Compute 95% confidence intervals for EER and False Alarm Rate using empirical bootstrap."""
     y_true, scores = np.asarray(y_true), np.asarray(scores)
     n = len(y_true)
@@ -67,7 +71,7 @@ def bootstrap_ci(y_true, scores, n_bootstraps=1000, seed=config.RANDOM_SEED, alp
     base_metrics = metrics(y_true, scores)
     base_eer = base_metrics["eer"]
     sub_real = scores[y_true == 0]
-    base_far = float(np.mean(sub_real >= 0.5)) if len(sub_real) > 0 else 0.0
+    base_far = float(np.mean(sub_real >= DEFAULT_SCORE_THRESHOLD)) if len(sub_real) > 0 else 0.0
 
     boot_eers = []
     boot_fars = []
@@ -84,7 +88,7 @@ def bootstrap_ci(y_true, scores, n_bootstraps=1000, seed=config.RANDOM_SEED, alp
 
         b_real = b_s[b_y == 0]
         if len(b_real) > 0:
-            boot_fars.append(float(np.mean(b_real >= 0.5)))
+            boot_fars.append(float(np.mean(b_real >= DEFAULT_SCORE_THRESHOLD)))
 
     lower_p = (alpha / 2.0) * 100
     upper_p = (1.0 - alpha / 2.0) * 100
@@ -148,6 +152,7 @@ def stratified_sample(df, max_clips, seed=config.RANDOM_SEED):
 
 
 def load_items_from_manifest(manifest_path, split="test", max_clips=None):
+    """Load and optionally stratified-sample items for a given manifest split."""
     df = pd.read_csv(manifest_path)
     if split and split.lower() != "all":
         df = df[df["split"].str.lower() == split.lower()]
@@ -172,7 +177,8 @@ def load_items_from_manifest(manifest_path, split="test", max_clips=None):
     return items
 
 
-def evaluate_split(det, items, split_name, max_seconds=20, n_bootstraps=1000):
+def evaluate_split(det, items, split_name, max_seconds=config.MAX_AUDIO_SECONDS, n_bootstraps=DEFAULT_N_BOOTSTRAPS):
+    """Run clean and simulated-phone inference on `items` and summarize split metrics."""
     n_real = sum(1 for i in items if i["label"] == 0)
     n_fake = sum(1 for i in items if i["label"] == 1)
     print(f"\nEvaluating split '{split_name.upper()}': {n_real} real, {n_fake} fake (Total: {len(items)} clips)")
@@ -228,7 +234,7 @@ def evaluate_split(det, items, split_name, max_seconds=20, n_bootstraps=1000):
         gen_stats = {}
         for g in sorted({r["generator"] for r in sub_fake}):
             sc = [r["score"] for r in sub_fake if r["generator"] == g]
-            det_count = sum(1 for s in sc if s >= 0.5)
+            det_count = sum(1 for s in sc if s >= DEFAULT_SCORE_THRESHOLD)
             rate = float(det_count / len(sc)) if sc else 0.0
             gen_stats[g] = {
                 "detected": det_count,
@@ -237,7 +243,7 @@ def evaluate_split(det, items, split_name, max_seconds=20, n_bootstraps=1000):
             }
 
         # False alarms on real clips
-        fa_count = sum(1 for s in [r["score"] for r in sub_real] if s >= 0.5) if sub_real else 0
+        fa_count = sum(1 for s in [r["score"] for r in sub_real] if s >= DEFAULT_SCORE_THRESHOLD) if sub_real else 0
         fa_rate = float(fa_count / len(sub_real)) if sub_real else 0.0
 
         results_summary["conditions"][cond] = {
@@ -256,6 +262,7 @@ def evaluate_split(det, items, split_name, max_seconds=20, n_bootstraps=1000):
 
 
 def print_split_summary(summary):
+    """Pretty-print EER, accuracy, F1, false alarms, and per-generator stats for a split."""
     print("=" * 75)
     print(f"BENCHMARK RESULTS: Split '{summary['split'].upper()}'")
     print(f"Total clips: {summary['total_clips']} ({summary['n_real']} real, {summary['n_fake']} fake)")
@@ -289,7 +296,7 @@ if __name__ == "__main__":
     ap.add_argument("--fake-label", default=config.BASELINE_FAKE_LABEL, help="Output label corresponding to fake.")
     ap.add_argument("--max-seconds", type=int, default=config.MAX_AUDIO_SECONDS, help="Max audio duration in seconds.")
     ap.add_argument("--max-clips", type=int, default=None, help="Optional max clips per split (stratified subsample).")
-    ap.add_argument("--bootstraps", type=int, default=1000, help="Number of bootstrap resamples for 95% CI.")
+    ap.add_argument("--bootstraps", type=int, default=DEFAULT_N_BOOTSTRAPS, help="Number of bootstrap resamples for 95% CI.")
     ap.add_argument("--output", default="results/results.csv", help="CSV path to save row-level predictions.")
     ap.add_argument("--json-output", default=None, help="JSON path to save structured metrics (e.g. results/baseline.json).")
     a = ap.parse_args()

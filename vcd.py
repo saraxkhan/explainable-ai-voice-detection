@@ -10,12 +10,24 @@ import librosa
 from scipy.signal import butter, sosfilt
 
 SR = 16000
+PHONE_SR = 8000
+PHONE_BANDPASS_LOW_HZ = 300
+PHONE_BANDPASS_HIGH_HZ = 3400
+PHONE_SNR_DB = 25.0
+PHONE_MU = 255.0
+DEFAULT_MAX_SECONDS = 60
+DEFAULT_WIN_SECONDS = 3.0
+DEFAULT_HOP_SECONDS = 1.5
+DEFAULT_SAFE_THRESHOLD = 0.35
+DEFAULT_SUSPICIOUS_THRESHOLD = 0.65
+DEFAULT_DELETION_FRACTION = 0.25
+
 FAKE_WORDS = {"fake", "spoof", "spoofed", "synthetic", "deepfake", "generated", "ai", "cloned", "clone"}
 REAL_WORDS = {"real", "bonafide", "genuine", "human", "authentic"}
 
 
 # ---------------------------------------------------------------- audio utils
-def load_audio(path, max_seconds=60):
+def load_audio(path, max_seconds=DEFAULT_MAX_SECONDS):
     """Load any audio file (wav/mp3/ogg/opus/m4a; m4a needs ffmpeg) as 16 kHz mono."""
     y, _ = librosa.load(path, sr=SR, mono=True, duration=max_seconds)
     if y.size < SR // 2:
@@ -24,27 +36,28 @@ def load_audio(path, max_seconds=60):
     return (y / peak * 0.95).astype(np.float32) if peak > 0 else y
 
 
-def simulate_phone(y, snr_db=25.0, seed=0):
+def simulate_phone(y, snr_db=PHONE_SNR_DB, seed=0):
     """Make clean audio sound like a phone call: 8 kHz, 300-3400 Hz band, G.711 mu-law, light noise."""
     rng = np.random.default_rng(seed)
-    y8 = librosa.resample(y, orig_sr=SR, target_sr=8000)
-    sos = butter(4, [300, 3400], btype="band", fs=8000, output="sos")
+    y8 = librosa.resample(y, orig_sr=SR, target_sr=PHONE_SR)
+    sos = butter(4, [PHONE_BANDPASS_LOW_HZ, PHONE_BANDPASS_HIGH_HZ], btype="band", fs=PHONE_SR, output="sos")
     y8 = sosfilt(sos, y8)
-    mu = 255.0
+    mu = PHONE_MU
     x = np.clip(y8, -1, 1)
     c = np.sign(x) * np.log1p(mu * np.abs(x)) / np.log1p(mu)
-    q = np.round((c + 1) / 2 * 255) / 255 * 2 - 1
+    q = np.round((c + 1) / 2 * PHONE_MU) / PHONE_MU * 2 - 1
     y8 = np.sign(q) * ((1 + mu) ** np.abs(q) - 1) / mu
     p_sig = np.mean(y8 ** 2) + 1e-12
     noise = rng.normal(0, np.sqrt(p_sig / (10 ** (snr_db / 10))), size=y8.shape)
     y8 = y8 + noise
-    out = librosa.resample(y8.astype(np.float32), orig_sr=8000, target_sr=SR)
+    out = librosa.resample(y8.astype(np.float32), orig_sr=PHONE_SR, target_sr=SR)
     n = len(y)
     out = np.pad(out, (0, max(0, n - len(out))))[:n]
     return out.astype(np.float32)
 
 
-def make_windows(n_samples, win_s=3.0, hop_s=1.5):
+def make_windows(n_samples, win_s=DEFAULT_WIN_SECONDS, hop_s=DEFAULT_HOP_SECONDS):
+    """Build sliding `(start, end)` sample windows covering an audio signal."""
     win, hop = int(win_s * SR), int(hop_s * SR)
     if n_samples <= win:
         return [(0, n_samples)]
@@ -68,10 +81,10 @@ class Detector:
 
     @staticmethod
     def guess_fake_label(labels):
-        for l in labels:
-            words = set(re.split(r"[^a-z0-9]+", l.lower()))
+        for lbl in labels:
+            words = set(re.split(r"[^a-z0-9]+", lbl.lower()))
             if words & FAKE_WORDS and not words & REAL_WORDS:
-                return l
+                return lbl
         return None
 
     def p_fake(self, chunk):
@@ -115,11 +128,12 @@ class StubDetector:
 
 
 # ------------------------------------------------------------------ verdicts
-def level_from_score(p, low=0.35, high=0.65):
+def level_from_score(p, low=DEFAULT_SAFE_THRESHOLD, high=DEFAULT_SUSPICIOUS_THRESHOLD):
+    """Map an aggregated fake probability to Safe, Suspicious, or Likely Cloned."""
     return "Safe" if p < low else ("Likely Cloned" if p >= high else "Suspicious")
 
 
-def deletion_test(scores, frac=0.25):
+def deletion_test(scores, frac=DEFAULT_DELETION_FRACTION):
     """Explanation check: remove the most-flagged windows; if the fake score drops, the highlighted regions were driving the verdict."""
     scores = np.asarray(scores)
     k = max(1, int(round(len(scores) * frac)))
@@ -129,7 +143,9 @@ def deletion_test(scores, frac=0.25):
     return float(np.median(scores)), float(np.median(scores[keep])), k
 
 
-def analyze(y, detector, win_s=3.0, hop_s=1.5, low=0.35, high=0.65):
+def analyze(y, detector, win_s=DEFAULT_WIN_SECONDS, hop_s=DEFAULT_HOP_SECONDS,
+            low=DEFAULT_SAFE_THRESHOLD, high=DEFAULT_SUSPICIOUS_THRESHOLD):
+    """Score sliding windows, aggregate with median, and run deletion explanation test."""
     windows = make_windows(len(y), win_s, hop_s)
     scores = detector.score_windows(y, windows)
     agg = float(np.median(scores))
@@ -167,6 +183,7 @@ SCAM_TERMS = ["otp", "your pin", "atm pin", "pin number", "cvv", "password", "ur
 
 
 def scam_hits(text):
+    """Return sorted scam-related keywords or phrases found in transcript text."""
     t = " " + re.sub(r"\s+", " ", text.lower()) + " "
     return sorted({w for w in SCAM_TERMS if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", t)})
 
@@ -183,11 +200,11 @@ def transcribe(y, size="tiny"):
             _whisper = WhisperModel(size, device="cpu", compute_type="int8")
         segs, _ = _whisper.transcribe(y.astype(np.float32), beam_size=1, vad_filter=True)
         return " ".join(s.text.strip() for s in segs)
-    except Exception as e:  # no internet / not installed
+    except Exception:  # no internet / not installed
         return ""
 
 
-def fuse(agg, hits, low=0.35, high=0.65):
+def fuse(agg, hits, low=DEFAULT_SAFE_THRESHOLD, high=DEFAULT_SUSPICIOUS_THRESHOLD):
     """Combine voice score and scam language into one risk level + advice."""
     fused = min(1.0, agg + 0.10 * min(len(hits), 3))
     level = level_from_score(fused, low, high)

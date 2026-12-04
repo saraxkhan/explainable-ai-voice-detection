@@ -8,6 +8,7 @@ data/
 demo_clips/
 datasets/
 manual_test/
+report_assets/
 data_pipeline/downloads/
 deploy_extracted/
 *.wav
